@@ -1,0 +1,7 @@
+Prompt 
+I want an app called The Tiebreaker that helps me make decisions. I want to provide a decision that I need to make, and I'd love AI's help in showing me different pros and cons. This can be through a pros and cons list, a comparison table, or even a SWOT analysis.
+
+Test App
+Should I offer my software for free with paid features, or charge a flat $20/month premium plan?
+
+What should I eat tonight: Sushi or Chinese food?

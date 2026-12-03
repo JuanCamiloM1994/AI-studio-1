@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Tiebreaker — AI Decision Assistant</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121931;
+      --surface-2: #192344;
+      --border: #283563;
+      --text: #eef2ff;
+      --muted: #9aa7d1;
+      --accent: #6c8cff;
+      --accent-2: #8b5cf6;
+      --pro: #22c55e;
+      --pro-bg: rgba(34, 197, 94, 0.12);
+      --con: #ef4444;
+      --con-bg: rgba(239, 68, 68, 0.12);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.12);
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #1b2550 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 20px;
+      box-shadow: 0 6px 20px rgba(108, 140, 255, 0.35);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .badge-mode {
+      font-size: 0.78rem;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge-mode.live {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.4);
+      background: rgba(34, 197, 94, 0.1);
+    }
+
+    /* Buttons & Inputs */
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-weight: 600;
+      padding: 12px 20px;
+      box-shadow: 0 8px 20px rgba(108, 140, 255, 0.3);
+    }
+    .btn-primary:hover { opacity: 0.94; }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      font-size: 0.9rem;
+    }
+    .btn-secondary:hover { background: #212e57; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+    .btn-ghost:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+
+    input, textarea, select {
+      width: 100%;
+      background: #0d1326;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    /* Cards */
+    .card {
+      background: rgba(18, 25, 49, 0.9);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .input-grid { grid-template-columns: 1fr; }
+    }
+
+    .examples {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    .examples span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.8rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .chip:hover { border-color: var(--accent); }
+
+    .submit-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Results Area */
+    #results {
+      margin-top: 26px;
+      display: none;
+    }
+
+    .verdict-card {
+      background: linear-gradient(135deg, rgba(108,140,255,0.14), rgba(139,92,246,0.12));
+      border: 1px solid rgba(108, 140, 255, 0.45);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 20px;
+    }
+
+    .verdict-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .verdict-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #a5b4fc;
+      font-weight: 700;
+    }
+
+    .verdict-card h2 {
+      margin: 4px 0 8px;
+      font-size: 1.25rem;
+    }
+
+    .meter-wrap {
+      min-width: 240px;
+      background: rgba(11, 16, 32, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .meter-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--con-bg);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--pro), #4ade80);
+      transition: width 0.3s ease;
+    }
+
+    .key-question {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.92rem;
+      color: #dbeafe;
+    }
+
+    /* Tabs */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+
+    /* Pros & Cons View */
+    .pros-cons-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 760px) {
+      .pros-cons-grid { grid-template-columns: 1fr; }
+    }
+
+    .pc-column {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .pc-column h3 {
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 1.05rem;
+    }
+
+    .pc-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 11px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: #0e152b;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .pc-item.muted-item { opacity: 0.45; }
+
+    .pc-item input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 3px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .pc-content { flex: 1; }
+    .pc-title { font-weight: 600; font-size: 0.95rem; }
+    .pc-desc { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
+
+    .impact-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .impact-High { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .impact-Medium { background: rgba(108, 140, 255, 0.18); color: #a5b4fc; }
+    .impact-Low { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+
+    .add-item-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th, td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-2);
+      font-size: 0.9rem;
+      color: #dbeafe;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    .crit-name { font-weight: 600; width: 22%; }
+    .score-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--info-bg);
+      color: #7dd3fc;
+      margin-bottom: 5px;
+    }
+
+    /* SWOT Grid */
+    .swot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 720px) {
+      .swot-grid { grid-template-columns: 1fr; }
+    }
+
+    .swot-box {
+      border-radius: var(--radius);
+      padding: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .swot-box h3 { margin: 0 0 12px; font-size: 1.02rem; }
+    .swot-s { border-top: 4px solid var(--pro); }
+    .swot-w { border-top: 4px solid var(--con); }
+    .swot-o { border-top: 4px solid var(--info); }
+    .swot-t { border-top: 4px solid var(--warn); }
+
+    .swot-list {
+      margin: 0;
+      padding-left: 18px;
+      color: #e2e8f0;
+    }
+    .swot-list li { margin-bottom: 8px; font-size: 0.92rem; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.78);
+      display: none;
+      place-items: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .modal h2 { margin: 0 0 6px; font-size: 1.2rem; }
+    .modal p.sub { margin: 0 0 16px; color: var(--muted); font-size: 0.88rem; }
+    .field { margin-bottom: 14px; }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .status-msg.error { color: #fca5a5; }
+    .status-msg.ok { color: #86efac; }
+
+    .history-list {
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .history-item {
+      text-align: left;
+      background: #0d1326;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: var(--text);
+    }
+    .history-item:hover { border-color: var(--accent); }
+    .history-item small { color: var(--muted); display: block; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">⚖️</div>
+        <div>
+          <h1>The Tiebreaker</h1>
+          <p>Turn tough choices into Pros &amp; Cons, Comparison Tables, and SWOT analyses.</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="modeBadge" class="badge-mode">Demo AI Mode</span>
+        <button class="btn-secondary" id="historyBtn">History</button>
+        <button class="btn-secondary" id="settingsBtn">AI Settings</button>
+      </div>
+    </header>
+
+    <!-- Decision Input Card -->
+    <section class="card">
+      <div>
+        <label for="decisionInput">What decision are you trying to make?</label>
+        <textarea id="decisionInput" rows="2" placeholder="e.g., Should I accept a remote startup job or stay at my stable corporate role?"></textarea>
+      </div>
+
+      <div class="input-grid">
+        <div>
+          <label for="optionsInput">Options to compare (optional, comma-separated)</label>
+          <input id="optionsInput" type="text" placeholder="e.g., Join the Startup, Stay at Current Job" />
+        </div>
+        <div>
+          <label for="contextInput">Your priorities or constraints (optional)</label>
+          <input id="contextInput" type="text" placeholder="e.g., Need work-life balance, 2-year savings goal, medium risk tolerance" />
+        </div>
+      </div>
+
+      <div class="examples">
+        <span>Try an example:</span>
+        <button class="chip" data-example="career">Startup vs. Corporate</button>
+        <button class="chip" data-example="move">Move to a New City</button>
+        <button class="chip" data-example="car">Buy Used vs. Lease EV</button>
+      </div>
+
+      <div class="submit-row">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <label for="defaultViewSelect" style="margin:0;">Start on view:</label>
+          <select id="defaultViewSelect" style="width:auto; padding:8px 12px;">
+            <option value="proscons">Pros &amp; Cons List</option>
+            <option value="table">Comparison Table</option>
+            <option value="swot">SWOT Analysis</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="analyzeBtn">Break the Tie ✨</button>
+      </div>
+      <div id="statusMsg" class="status-msg"></div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="results">
+      <div class="verdict-card">
+        <div class="verdict-top">
+          <div style="flex:1; min-width:260px;">
+            <div class="verdict-label">The Tiebreaker Verdict</div>
+            <h2 id="verdictTitle">—</h2>
+            <p id="verdictSummary" style="margin:0; color:#e2e8f0;"></p>
+          </div>
+          <div class="meter-wrap">
+            <div class="meter-labels">
+              <span>Live Pro/Con Balance</span>
+              <strong id="meterPct">50%</strong>
+            </div>
+            <div class="meter-bar">
+              <div id="meterFill" class="meter-fill" style="width:50%;"></div>
+            </div>
+            <div style="font-size:0.76rem; color:var(--muted); margin-top:6px;">
+              Uncheck items below that don't matter to you to shift the score.
+            </div>
+          </div>
+        </div>
+        <div class="key-question">
+          <strong>Key Deciding Question:</strong> <span id="keyQuestion">—</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="proscons">Pros &amp; Cons</button>
+          <button class="tab-btn" data-tab="table">Comparison Table</button>
+          <button class="tab-btn" data-tab="swot">SWOT Analysis</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-secondary" id="copyMdBtn">Copy as Markdown</button>
+        </div>
+      </div>
+
+      <!-- View 1: Pros & Cons -->
+      <div id="view-proscons" class="view-panel">
+        <div class="pros-cons-grid">
+          <div class="pc-column">
+            <h3>
+              <span style="color:#4ade80;">✓ Pros</span>
+              <span id="prosScoreLabel" style="font-size:0.85rem; color:var(--muted);">0 pts</span>
+            </h3>
+            <div id="prosList"></div>
+            <div class="add-item-row">
+              <input id="newProInput" type="text" placeholder="Add your own pro..." />
+              <button class="btn-secondary" id="addProBtn">+ Add</button>
+            </div>
+          </div>
+          <div class="pc-column">
+            <h3>
+              <span style="color:#f87171;">✕ Cons</span>
+              <span id="consScoreLabel" style="font-size:0.85rem; color:var(--muted);">0 pts</span>
+            </h3>
+            <div id="consList"></div>
+            <div class="add-item-row">
+              <input id="newConInput" type="text" placeholder="Add your own con..." />
+              <button class="btn-secondary" id="addConBtn">+ Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 2: Comparison Table -->
+      <div id="view-table" class="view-panel" style="display:none;">
+        <div class="table-wrap">
+          <table id="comparisonTable"></table>
+        </div>
+      </div>
+
+      <!-- View 3: SWOT -->
+      <div id="view-swot" class="view-panel" style="display:none;">
+        <div class="swot-grid">
+          <div class="swot-box swot-s">
+            <h3 style="color:#4ade80;">Strengths (Internal)</h3>
+            <ul id="swotStrengths" class="swot-list"></ul>
+          </div>
+          <div class="swot-box swot-w">
+            <h3 style="color:#f87171;">Weaknesses (Internal)</h3>
+            <ul id="swotWeaknesses" class="swot-list"></ul>
+          </div>
+          <div class="swot-box swot-o">
+            <h3 style="color:#38bdf8;">Opportunities (External)</h3>
+            <ul id="swotOpportunities" class="swot-list"></ul>
+          </div>
+          <div class="swot-box swot-t">
+            <h3 style="color:#fbbf24;">Threats (External)</h3>
+            <ul id="swotThreats" class="swot-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>AI Provider Settings</h2>
+      <p class="sub">Leave the API key blank to use the built-in Demo Analyzer, or connect your own key (saved only in your browser).</p>
+
+      <div class="field">
+        <label for="providerSelect">Provider</label>
+        <select id="providerSelect">
+          <option value="demo">Built-in Demo Analyzer (No key needed)</option>
+          <option value="gemini">Google Gemini API</option>
+          <option value="openai">OpenAI-Compatible API (OpenAI / OpenRouter / Ollama)</option>
+        </select>
+      </div>
+
+      <div id="apiFields" style="display:none;">
+        <div class="field" id="endpointField" style="display:none;">
+          <label for="apiEndpoint">Base URL (Chat Completions)</label>
+          <input id="apiEndpoint" type="text" value="https://api.openai.com/v1/chat/completions" />
+        </div>
+        <div class="field">
+          <label for="apiModel">Model Name</label>
+          <input id="apiModel" type="text" value="gemini-3.8-flash" />
+        </div>
+        <div class="field">
+          <label for="apiKey">API Key</label>
+          <input id="apiKey" type="password" placeholder="Paste your API key..." />
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button class="btn-ghost" id="closeSettingsBtn">Cancel</button>
+        <button class="btn-primary" id="saveSettingsBtn">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div id="historyModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">Past Decisions</h2>
+        <button class="btn-ghost" id="clearHistoryBtn">Clear All</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+      <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+        <button class="btn-secondary" id="closeHistoryBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_SETTINGS = "tiebreaker_settings_v1";
+    const STORAGE_HISTORY = "tiebreaker_history_v1";
+
+    const EXAMPLES = {
+      career: {
+        decision: "Should I accept a remote early-stage startup job or stay in my stable corporate role?",
+        options: "Join Early-Stage Startup, Stay at Corporate Job",
+        context: "Value learning speed and autonomy, but want decent work-life balance and 12 months of runway."
+      },
+      move: {
+        decision: "Should I move to a new city for a fresh start this year?",
+        options: "Move to New City, Stay in Current City",
+        context: "Looking for better career network and lifestyle, worried about leaving close friends behind."
+      },
+      car: {
+        decision: "Should I buy a reliable 3-year-old used car or lease a new electric SUV?",
+        options: "Buy Used Car, Lease New EV",
+        context: "Drive ~10,000 miles/year, care about monthly cash flow and low maintenance headaches."
+      }
+    };
+
+    let currentAnalysis = null;
+    let settings = loadSettings();
+
+    // DOM refs
+    const decisionInput = document.getElementById("decisionInput");
+    const optionsInput = document.getElementById("optionsInput");
+    const contextInput = document.getElementById("contextInput");
+    const defaultViewSelect = document.getElementById("defaultViewSelect");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const statusMsg = document.getElementById("statusMsg");
+    const resultsEl = document.getElementById("results");
+    const modeBadge = document.getElementById("modeBadge");
+
+    // Initialize UI
+    updateModeBadge();
+
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const ex = EXAMPLES[btn.dataset.example];
+        decisionInput.value = ex.decision;
+        optionsInput.value = ex.options;
+        contextInput.value = ex.context;
+      });
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    analyzeBtn.addEventListener("click", handleAnalyze);
+
+    document.getElementById("addProBtn").addEventListener("click", () => addCustomItem("pros", "newProInput"));
+    document.getElementById("addConBtn").addEventListener("click", () => addCustomItem("cons", "newConInput"));
+
+    document.getElementById("copyMdBtn").addEventListener("click", copyAsMarkdown);
+
+    // Settings Modal
+    const settingsModal = document.getElementById("settingsModal");
+    const providerSelect = document.getElementById("providerSelect");
+    const apiFields = document.getElementById("apiFields");
+    const endpointField = document.getElementById("endpointField");
+    const apiEndpoint = document.getElementById("apiEndpoint");
+    const apiModel = document.getElementById("apiModel");
+    const apiKey = document.getElementById("apiKey");
+
+    document.getElementById("settingsBtn").addEventListener("click", () => {
+      providerSelect.value = settings.provider;
+      apiEndpoint.value = settings.endpoint || "https://api.openai.com/v1/chat/completions";
+      apiModel.value = settings.model || "gemini-3.8-flash";
+      apiKey.value = settings.apiKey || "";
+      syncProviderFields();
+      settingsModal.classList.add("open");
+    });
+
+    providerSelect.addEventListener("change", () => {
+      if (providerSelect.value === "gemini" && (!apiModel.value || apiModel.value.startsWith("gpt"))) {
+        apiModel.value = "gemini-3.8-flash";
+      } else if (providerSelect.value === "openai" && (!apiModel.value || apiModel.value.startsWith("gemini"))) {
+        apiModel.value = "gpt-4o-mini";
+      }
+      syncProviderFields();
+    });
+
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsModal.classList.remove("open"));
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+      settings = {
+        provider: providerSelect.value,
+        endpoint: apiEndpoint.value.trim(),
+        model: apiModel.value.trim(),
+        apiKey: apiKey.value.trim()
+      };
+      localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+      updateModeBadge();
+      settingsModal.classList.remove("open");
+      setStatus("Settings saved.", "ok");
+    });
+
+    // History Modal
+    const historyModal = document.getElementById("historyModal");
+    document.getElementById("historyBtn").addEventListener("click", () => {
+      renderHistory();
+      historyModal.classList.add("open");
+    });
+    document.getElementById("closeHistoryBtn").addEventListener("click", () => historyModal.classList.remove("open"));
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_HISTORY);
+      renderHistory();
+    });
+
+    function syncProviderFields() {
+      const p = providerSelect.value;
+      apiFields.style.display = p === "demo" ? "none" : "block";
+      endpointField.style.display = p === "openai" ? "block" : "none";
+    }
+
+    function loadSettings() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_SETTINGS)) || { provider: "demo" };
+      } catch {
+        return { provider: "demo" };
+      }
+    }
+
+    function updateModeBadge() {
+      if (settings.provider !== "demo" && settings.apiKey) {
+        modeBadge.textContent = `Live AI: ${settings.model || settings.provider}`;
+        modeBadge.classList.add("live");
+      } else {
+        modeBadge.textContent = "Demo AI Mode";
+        modeBadge.classList.remove("live");
+      }
+    }
+
+    function setStatus(msg, type = "") {
+      statusMsg.textContent = msg;
+      statusMsg.className = "status-msg " + type;
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".view-panel").forEach(p => {
+        p.style.display = p.id === `view-${tabName}` ? "block" : "none";
+      });
+    }
+
+    async function handleAnalyze() {
+      const decision = decisionInput.value.trim();
+      const optionsRaw = optionsInput.value.trim();
+      const context = contextInput.value.trim();
+
+      if (!decision) {
+        setStatus("Please describe the decision you want to make first.", "error");
+        return;
+      }
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "Analyzing...";
+      setStatus("Weighing trade-offs across Pros & Cons, Comparison Table, and SWOT...");
+
+      try {
+        let data;
+        if (settings.provider !== "demo" && settings.apiKey) {
+          data = await callLiveAI(decision, optionsRaw, context);
+        } else {
+          await new Promise(r => setTimeout(r, 450));
+          data = buildDemoAnalysis(decision, optionsRaw, context);
+        }
+
+        // Normalize enabled flags for interactive scoring
+        data.pros = (data.pros || []).map(p => ({ ...p, enabled: true }));
+        data.cons = (data.cons || []).map(c => ({ ...c, enabled: true }));
+        data.meta = { decision, optionsRaw, context, createdAt: new Date().toISOString() };
+
+        currentAnalysis = data;
+        saveToHistory(data);
+        renderAnalysis(data);
+        switchTab(defaultViewSelect.value);
+        resultsEl.style.display = "block";
+        resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        setStatus("Analysis ready! Switch tabs to view Pros & Cons, Comparison Table, or SWOT.", "ok");
+      } catch (err) {
+        console.error(err);
+        setStatus("Error: " + err.message, "error");
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Break the Tie ✨";
+      }
+    }
+
+    function buildPrompt(decision, optionsRaw, context) {
+      return `You are The Tiebreaker, an objective decision-making assistant.
+Analyze this decision and return ONLY valid JSON matching the exact schema below.
+
+Decision: ${decision}
+Options provided: ${optionsRaw || "Infer 2 clear options (e.g., Proceed vs. Wait / Alternative)"}
+User priorities/constraints: ${context || "Balanced general evaluation"}
+
+Required JSON schema:
+{
+  "verdictTitle": "Short punchy recommendation headline",
+  "verdictSummary": "2-3 sentence balanced synthesis explaining the core trade-off",
+  "keyQuestion": "The single sharpest question the user should ask themselves to break the tie",
+  "pros": [
+    { "title": "Short title", "detail": "1 sentence explanation", "impact": "High" | "Medium" | "Low" }
+  ],
+  "cons": [
+    { "title": "Short title", "detail": "1 sentence explanation", "impact": "High" | "Medium" | "Low" }
+  ],
+  "comparison": {
+    "options": ["Option A", "Option B"],
+    "rows": [
+      {
+        "criterion": "Criterion name (e.g., Cost, Risk, Long-Term Upside, Time & Effort, Lifestyle)",
+        "cells": [
+          { "rating": "8/10 or Strong/Moderate/Low", "note": "Brief comparison note for Option A" },
+          { "rating": "6/10 or Strong/Moderate/Low", "note": "Brief comparison note for Option B" }
+        ]
+      }
+    ]
+  },
+  "swot": {
+    "strengths": ["3-4 concrete internal strengths"],
+    "weaknesses": ["3-4 concrete internal weaknesses"],
+    "opportunities": ["3-4 external opportunities"],
+    "threats": ["3-4 external risks or threats"]
+  }
+}
+Provide 4-5 pros, 4-5 cons, and 5 comparison rows.`;
+    }
+
+    async function callLiveAI(decision, optionsRaw, context) {
+      const prompt = buildPrompt(decision, optionsRaw, context);
+
+      if (settings.provider === "gemini") {
+        const model = settings.model || "gemini-3.8-flash";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.5 }
+          })
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`Gemini API ${res.status}: ${errText.slice(0, 180)}`);
+        }
+        const json = await res.json();
+        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+        return parseJsonSafely(text);
+      }
+
+      if (settings.provider === "openai") {
+        const endpoint = settings.endpoint || "https://api.openai.com/v1/chat/completions";
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${settings.apiKey}`
+          },
+          body: JSON.stringify({
+            model: settings.model || "gpt-4o-mini",
+            messages: [
+              { role: "system", content: "You return strictly valid JSON with no markdown fences." },
+              { role: "user", content: prompt }
+            ],
+            temperature: 0.5
+          })
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`API ${res.status}: ${errText.slice(0, 180)}`);
+        }
+        const json = await res.json();
+        const text = json?.choices?.[0]?.message?.content;
+        return parseJsonSafely(text);
+      }
+
+      throw new Error("Unsupported provider selected.");
+    }
+
+    function parseJsonSafely(raw) {
+      if (!raw) throw new Error("Empty response from AI.");
+      const cleaned = raw.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
+      return JSON.parse(cleaned);
+    }
+
+    function buildDemoAnalysis(decision, optionsRaw, context) {
+      let opts = optionsRaw
+        ? optionsRaw.split(",").map(s => s.trim()).filter(Boolean)
+        : [];
+      if (opts.length < 2) {
+        const vsMatch = decision.split(/\s+vs\.?\s+|\s+or\s+/i);
+        if (vsMatch.length >= 2) {
+          opts = [vsMatch[0].replace(/^should i\s+/i, "").trim(), vsMatch[1].replace(/\?$/, "").trim()];
+        } else {
+          opts = ["Move Forward", "Hold Off / Alternative"];
+        }
+      }
+      const [optA, optB] = opts;
+      const lower = (decision + " " + context).toLowerCase();
+
+      const isCareer = /job|startup|career|salary|company|work|promote|business/.test(lower);
+      const isMove = /move|city|relocate|country|apartment|rent|buy house/.test(lower);
+      const isPurchase = /buy|lease|car|laptop|phone|spend|invest|price/.test(lower);
+
+      const priorityNote = context ? `Aligned with your stated priority ("${context}"), ` : "";
+
+      if (isCareer) {
+        return {
+          verdictTitle: `Lean toward ${optA} if growth outweighs short-term predictability`,
+          verdictSummary: `${priorityNote}${optA} typically accelerates learning, ownership, and upside, whereas ${optB} protects your baseline income and routine. The tiebreaker comes down to how much uncertainty you can comfortably absorb over the next 12 months.`,
+          keyQuestion: `If ${optA} didn't work out after 12 months, how easily could you land a role similar to ${optB}?`,
+          pros: [
+            { title: "Accelerated skill & scope growth", detail: `${optA} gives you broader hands-on exposure earlier.`, impact: "High" },
+            { title: "Higher long-term upside", detail: "Stronger potential for equity, title jump, or network expansion.", impact: "High" },
+            { title: "Fresh momentum", detail: "Breaks stagnation and builds adaptability.", impact: "Medium" },
+            { title: "Clearer signal on what you enjoy", detail: "Tests your preferences in a real environment.", impact: "Low" }
+          ],
+          cons: [
+            { title: "Greater ambiguity & stress", detail: "Fewer guardrails and shifting priorities can drain energy.", impact: "High" },
+            { title: "Opportunity cost of stability", detail: `${optB} offers predictable compensation and established trust.`, impact: "Medium" },
+            { title: "Ramp-up tax", detail: "Takes 3–6 months to rebuild credibility and rhythm.", impact: "Medium" },
+            { title: "Harder to protect boundaries", detail: "Early expectations often blur work-life balance.", impact: "Low" }
+          ],
+          comparison: {
+            options: [optA, optB],
+            rows: [
+              { criterion: "Career Growth Speed", cells: [{ rating: "9/10", note: "Rapid scope expansion" }, { rating: "5/10", note: "Incremental progression" }] },
+              { criterion: "Financial Predictability", cells: [{ rating: "5/10", note: "Higher variance / runway risk" }, { rating: "9/10", note: "Steady paycheck & benefits" }] },
+              { criterion: "Work-Life Balance", cells: [{ rating: "5/10", note: "Peaks during sprints" }, { rating: "8/10", note: "Established boundaries" }] },
+              { criterion: "Reversibility", cells: [{ rating: "7/10", note: "Marketable experience even if short" }, { rating: "8/10", note: "Easy to keep interviewing" }] },
+              { criterion: "Excitement Factor", cells: [{ rating: "9/10", note: "High novelty & autonomy" }, { rating: "4/10", note: "Familiar territory" }] }
+            ]
+          },
+          swot: {
+            strengths: ["Strong personal motivation to evaluate options deliberately", "Transferable core skills regardless of choice", "Clear awareness of personal constraints"],
+            weaknesses: ["Switching costs in time and social capital", "Potential blind spots around day-to-day culture"],
+            opportunities: ["Expand your professional network into new circles", "Negotiate terms (hybrid schedule, sign-on buffer) before deciding"],
+            threats: ["Macro hiring slowdowns if a transition fails early", "Burnout if boundaries aren't set in the first 90 days"]
+          }
+        };
+      }
+
+      if (isMove) {
+        return {
+          verdictTitle: `Try a low-regret test of ${optA} before locking in long-term`,
+          verdictSummary: `${priorityNote}${optA} maximizes novelty and environment change, while ${optB} preserves your existing support system and lower transition costs. A reversible 30–90 day trial often resolves this faster than overthinking.`,
+          keyQuestion: `Will you regret not testing ${optA} more than you'd regret the hassle of moving back?`,
+          pros: [
+            { title: "Fresh environment & energy", detail: "New routines can spark creativity and healthier habits.", impact: "High" },
+            { title: "Expanded network & opportunities", detail: "Access to new communities, events, or local markets.", impact: "High" },
+            { title: "Personal confidence boost", detail: "Proving you can adapt anywhere builds lasting resilience.", impact: "Medium" },
+            { title: "Clean slate declutter", detail: "Forces intentional choices about what you keep in your life.", impact: "Low" }
+          ],
+          cons: [
+            { title: "Upfront financial & logistics cost", detail: "Deposits, moving fees, and setup time add friction.", impact: "High" },
+            { title: "Distance from current support system", detail: "Rebuilding close friendships takes consistent effort.", impact: "High" },
+            { title: "Adjustment fatigue", detail: "Everyday errands feel harder until you learn the area.", impact: "Medium" },
+            { title: "Grass-is-greener risk", detail: "Internal stressors often follow you to a new zip code.", impact: "Low" }
+          ],
+          comparison: {
+            options: [optA, optB],
+            rows: [
+              { criterion: "Upfront Cost", cells: [{ rating: "High Friction", note: "Moving, deposits, setup" }, { rating: "Low Friction", note: "Zero transition spend" }] },
+              { criterion: "Social Support", cells: [{ rating: "4/10", note: "Must build from scratch" }, { rating: "9/10", note: "Existing friends & routines" }] },
+              { criterion: "Growth & Novelty", cells: [{ rating: "9/10", note: "High stimulation & discovery" }, { rating: "4/10", note: "Predictable environment" }] },
+              { criterion: "Lifestyle Fit", cells: [{ rating: "8/10", note: "Designed around current goals" }, { rating: "6/10", note: "Comfortable but familiar" }] },
+              { criterion: "Reversibility", cells: [{ rating: "6/10", note: "Flexible if you rent short-term" }, { rating: "9/10", note: "Can still move later" }] }
+            ]
+          },
+          swot: {
+            strengths: ["Clear awareness of lifestyle priorities", "Ability to plan finances before committing"],
+            weaknesses: ["Emotional attachment to convenience", "Uncertainty about daily neighborhood fit"],
+            opportunities: ["Sublet or take an extended stay to de-risk", "Meet new peers aligned with where you're headed"],
+            threats: ["Unexpected cost-of-living spikes", "Initial loneliness during the first 3 months"]
+          }
+        };
+      }
+
+      if (isPurchase) {
+        return {
+          verdictTitle: `${optA} wins on total cost of ownership; ${optB} wins on convenience`,
+          verdictSummary: `${priorityNote}${optA} usually preserves more net worth over a 3–5 year window, while ${optB} trades higher ongoing cost for predictability and newer features. Focus on total 3-year cash outflow rather than monthly payments alone.`,
+          keyQuestion: `Would you still choose ${optB} if you had to pay its full 3-year cost upfront in cash today?`,
+          pros: [
+            { title: "Better long-term value", detail: `${optA} avoids the steepest depreciation or recurring fees.`, impact: "High" },
+            { title: "Lower monthly commitment", detail: "Frees up cash flow for savings or other priorities.", impact: "High" },
+            { title: "Ownership flexibility", detail: "No mileage caps, lock-in penalties, or upgrade pressure.", impact: "Medium" },
+            { title: "Lower buyer's remorse risk", detail: "Conservative spend is easier to justify over time.", impact: "Low" }
+          ],
+          cons: [
+            { title: "Higher maintenance variance", detail: "Out-of-warranty repairs require an emergency buffer.", impact: "High" },
+            { title: "Older tech or features", detail: "Misses newest efficiency, comfort, or warranty perks.", impact: "Medium" },
+            { title: "More research needed upfront", detail: "Requires inspecting history, condition, and fair pricing.", impact: "Medium" },
+            { title: "Less 'new' excitement", detail: "Doesn't deliver the showroom experience.", impact: "Low" }
+          ],
+          comparison: {
+            options: [optA, optB],
+            rows: [
+              { criterion: "3-Year Total Cost", cells: [{ rating: "9/10", note: "Lower depreciation & total spend" }, { rating: "4/10", note: "Continuous payments, zero equity" }] },
+              { criterion: "Maintenance Peace of Mind", cells: [{ rating: "6/10", note: "Needs inspection & buffer" }, { rating: "9/10", note: "Covered under warranty" }] },
+              { criterion: "Flexibility", cells: [{ rating: "9/10", note: "Sell or keep anytime" }, { rating: "4/10", note: "Contract term & limits" }] },
+              { criterion: "Modern Tech & Efficiency", cells: [{ rating: "6/10", note: "Slightly older generation" }, { rating: "9/10", note: "Latest features & efficiency" }] },
+              { criterion: "Monthly Cash Flow", cells: [{ rating: "8/10", note: "Lower ongoing obligation" }, { rating: "6/10", note: "Predictable fixed bill" }] }
+            ]
+          },
+          swot: {
+            strengths: ["Clear usage profile to benchmark value", "Ability to compare total multi-year costs"],
+            weaknesses: ["Emotional pull toward shiny features", "Risk of underestimating hidden fees (insurance, upkeep)"],
+            opportunities: ["Negotiate price or incentives at month/quarter-end", "Set aside savings from the cheaper option automatically"],
+            threats: ["Unexpected repair bills or market price drops", "Locking into recurring payments if income shifts"]
+          }
+        };
+      }
+
+      // Generic smart fallback for any topic
+      return {
+        verdictTitle: `Choose ${optA} if upside matters most; ${optB} if downside protection is key`,
+        verdictSummary: `${priorityNote}This decision pits active change (${optA}) against stability or an alternative path (${optB}). Because most regrets come from irreversible downsides, check whether you can run a small test of ${optA} first.`,
+        keyQuestion: `What is the worst realistic outcome of choosing ${optA}, and could you recover from it in 6 months?`,
+        pros: [
+          { title: `Strong alignment with ${optA}'s upside`, detail: "Unlocks momentum and direct progress toward your goal.", impact: "High" },
+          { title: "Clarifies your real preferences", detail: "Taking decisive action beats lingering in indecision.", impact: "Medium" },
+          { title: "Builds confidence & agency", detail: "Committing intentionally improves follow-through.", impact: "Medium" },
+          { title: "Potential spillover benefits", detail: "Often creates unexpected secondary wins.", impact: "Low" }
+        ],
+        cons: [
+          { title: "Transition & execution effort", detail: "Requires dedicated time, energy, or resources upfront.", impact: "High" },
+          { title: `Gives up benefits of ${optB}`, detail: "Opportunity cost of leaving the safer or simpler path.", impact: "High" },
+          { title: "Execution uncertainty", detail: "Outcomes depend on variables outside your full control.", impact: "Medium" },
+          { title: "Short-term friction", detail: "Expect an adjustment dip before results show up.", impact: "Low" }
+        ],
+        comparison: {
+          options: [optA, optB],
+          rows: [
+            { criterion: "Upside Potential", cells: [{ rating: "8/10", note: "Higher ceiling for growth/reward" }, { rating: "5/10", note: "More capped, steady outcomes" }] },
+            { criterion: "Risk & Downside", cells: [{ rating: "Moderate-High", note: "More moving parts" }, { rating: "Low", note: "Easier to predict" }] },
+            { criterion: "Effort & Time", cells: [{ rating: "High", note: "Active setup required" }, { rating: "Low-Med", note: "Lower immediate friction" }] },
+            { criterion: "Reversibility", cells: [{ rating: "6/10", note: "Reversible with some cost" }, { rating: "9/10", note: "Keeps future options open" }] },
+            { criterion: "Priority Fit", cells: [{ rating: "Strong", note: "Directly addresses the dilemma" }, { rating: "Balanced", note: "Preserves current baseline" }] }
+          ]
+        },
+        swot: {
+          strengths: ["Clear definition of the dilemma and key options", "Awareness of personal priorities before committing"],
+          weaknesses: ["Incomplete information about future outcomes", "Time/energy constraints during transition"],
+          opportunities: ["Run a small, reversible pilot before full commitment", "Seek one perspective from someone who made this exact choice"],
+          threats: ["Analysis paralysis delaying any action", "Hidden costs or underestimated time commitments"]
+        }
+      };
+    }
+
+    function renderAnalysis(data) {
+      document.getElementById("verdictTitle").textContent = data.verdictTitle;
+      document.getElementById("verdictSummary").textContent = data.verdictSummary;
+      document.getElementById("keyQuestion").textContent = data.keyQuestion;
+
+      renderProsCons();
+      renderTable(data.comparison);
+      renderSwot(data.swot);
+    }
+
+    function impactPoints(impact) {
+      if (impact === "High") return 3;
+      if (impact === "Medium") return 2;
+      return 1;
+    }
+
+    function renderProsCons() {
+      const prosList = document.getElementById("prosList");
+      const consList = document.getElementById("consList");
+      prosList.innerHTML = "";
+      consList.innerHTML = "";
+
+      let proPts = 0;
+      let conPts = 0;
+
+      currentAnalysis.pros.forEach((item, idx) => {
+        if (item.enabled) proPts += impactPoints(item.impact);
+        prosList.appendChild(createPcItem(item, "pros", idx));
+      });
+
+      currentAnalysis.cons.forEach((item, idx) => {
+        if (item.enabled) conPts += impactPoints(item.impact);
+        consList.appendChild(createPcItem(item, "cons", idx));
+      });
+
+      document.getElementById("prosScoreLabel").textContent = `${proPts} pts`;
+      document.getElementById("consScoreLabel").textContent = `${conPts} pts`;
+
+      const total = proPts + conPts;
+      const pct = total === 0 ? 50 : Math.round((proPts / total) * 100);
+      document.getElementById("meterPct").textContent = `${pct}% Pro`;
+      document.getElementById("meterFill").style.width = `${pct}%`;
+    }
+
+    function createPcItem(item, listKey, idx) {
+      const div = document.createElement("div");
+      div.className = "pc-item" + (item.enabled ? "" : " muted-item");
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = item.enabled;
+      cb.addEventListener("change", () => {
+        currentAnalysis[listKey][idx].enabled = cb.checked;
+        renderProsCons();
+      });
+
+      const content = document.createElement("div");
+      content.className = "pc-content";
+      content.innerHTML = `<div class="pc-title">${escapeHtml(item.title)}</div>` +
+        (item.detail ? `<div class="pc-desc">${escapeHtml(item.detail)}</div>` : "");
+
+      const pill = document.createElement("span");
+      pill.className = `impact-pill impact-${item.impact || "Medium"}`;
+      pill.textContent = item.impact || "Medium";
+
+      div.appendChild(cb);
+      div.appendChild(content);
+      div.appendChild(pill);
+      return div;
+    }
+
+    function addCustomItem(listKey, inputId) {
+      if (!currentAnalysis) return;
+      const input = document.getElementById(inputId);
+      const val = input.value.trim();
+      if (!val) return;
+      currentAnalysis[listKey].push({
+        title: val,
+        detail: "Added by you",
+        impact: "Medium",
+        enabled: true
+      });
+      input.value = "";
+      renderProsCons();
+    }
+
+    function renderTable(comp) {
+      const table = document.getElementById("comparisonTable");
+      if (!comp || !comp.options || !comp.rows) {
+        table.innerHTML = "<tr><td>No comparison table available.</td></tr>";
+        return;
+      }
+
+      const thead = `<thead><tr><th>Criterion</th>${comp.options.map(o => `<th>${escapeHtml(o)}</th>`).join("")}</tr></thead>`;
+      const tbody = `<tbody>${comp.rows.map(row => `
+        <tr>
+          <td class="crit-name">${escapeHtml(row.criterion)}</td>
+          ${row.cells.map(cell => `
+            <td>
+              <span class="score-tag">${escapeHtml(cell.rating)}</span>
+              <div>${escapeHtml(cell.note)}</div>
+            </td>
+          `).join("")}
+        </tr>
+      `).join("")}</tbody>`;
+
+      table.innerHTML = thead + tbody;
+    }
+
+    function renderSwot(swot) {
+      if (!swot) return;
+      fillList("swotStrengths", swot.strengths);
+      fillList("swotWeaknesses", swot.weaknesses);
+      fillList("swotOpportunities", swot.opportunities);
+      fillList("swotThreats", swot.threats);
+    }
+
+    function fillList(id, items = []) {
+      const ul = document.getElementById(id);
+      ul.innerHTML = items.map(i => `<li>${escapeHtml(i)}</li>`).join("");
+    }
+
+    function saveToHistory(data) {
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_HISTORY)) || [];
+        list.unshift(data);
+        localStorage.setItem(STORAGE_HISTORY, JSON.stringify(list.slice(0, 15)));
+      } catch {}
+    }
+
+    function renderHistory() {
+      const container = document.getElementById("historyList");
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(STORAGE_HISTORY)) || []; } catch {}
+
+      if (!list.length) {
+        container.innerHTML = `<p style="color:var(--muted); margin:8px 0;">No saved decisions yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      list.forEach(item => {
+        const btn = document.createElement("button");
+        btn.className = "history-item";
+        const date = item.meta?.createdAt ? new Date(item.meta.createdAt).toLocaleString() : "";
+        btn.innerHTML = `<strong>${escapeHtml(item.meta?.decision || item.verdictTitle)}</strong><small>${escapeHtml(date)}</small>`;
+        btn.addEventListener("click", () => {
+          decisionInput.value = item.meta?.decision || "";
+          optionsInput.value = item.meta?.optionsRaw || "";
+          contextInput.value = item.meta?.context || "";
+          currentAnalysis = item;
+          renderAnalysis(item);
+          resultsEl.style.display = "block";
+          historyModal.classList.remove("open");
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    async function copyAsMarkdown() {
+      if (!currentAnalysis) return;
+      const d = currentAnalysis;
+      const md = [
+        `# The Tiebreaker: ${d.meta?.decision || ""}`,
+        ``,
+        `## Verdict: ${d.verdictTitle}`,
+        d.verdictSummary,
+        `**Key Question:** ${d.keyQuestion}`,
+        ``,
+        `## Pros`,
+        ...d.pros.filter(p => p.enabled).map(p => `- **[${p.impact}] ${p.title}**: ${p.detail}`),
+        ``,
+        `## Cons`,
+        ...d.cons.filter(c => c.enabled).map(c => `- **[${c.impact}] ${c.title}**: ${c.detail}`),
+        ``,
+        `## Comparison Table`,
+        `| Criterion | ${d.comparison.options.join(" | ")} |`,
+        `| --- | ${d.comparison.options.map(() => "---").join(" | ")} |`,
+        ...d.comparison.rows.map(r => `| ${r.criterion} | ${r.cells.map(c => `**${c.rating}** — ${c.note}`).join(" | ")} |`),
+        ``,
+        `## SWOT Analysis`,
+        `- **Strengths:** ${d.swot.strengths.join("; ")}`,
+        `- **Weaknesses:** ${d.swot.weaknesses.join("; ")}`,
+        `- **Opportunities:** ${d.swot.opportunities.join("; ")}`,
+        `- **Threats:** ${d.swot.threats.join("; ")}`
+      ].join("\n");
+
+      await navigator.clipboard.writeText(md);
+      setStatus("Copied full decision breakdown as Markdown!", "ok");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
